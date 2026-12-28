@@ -211,6 +211,32 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:var(--tint)}
 <section id="v-formulas" data-view hidden><div class="filters"><input id="fq" type="search" placeholder="Search formulas by code, name or symbol" aria-label="Search formulas"><select id="fl" aria-label="Level"><option value="">Asset and AIP level</option><option value="Asset">Asset level</option><option value="AIP">AIP level</option></select></div><p class="count" id="fcount"></p><div class="frow" id="flist"></div></section>
 <section id="v-dropdowns" data-view hidden><div class="filters"><input id="dq" type="search" placeholder="Search dropdowns or values" aria-label="Search dropdowns"><select id="ds" aria-label="Legend"><option value="">All dropdowns</option><option value="y">Legend from the Legends file</option><option value="p">Proposed legend (to confirm)</option></select></div><p class="count" id="dcount"></p><div class="frow" id="dlist"></div></section>
 <section id="v-params" data-view hidden><div class="filters"><input id="pq" type="search" placeholder="Search parameters" aria-label="Search parameters"><select id="pst" aria-label="Stage"><option value="">All stages</option></select><select id="pty" aria-label="Type"><option value="">All types</option><option value="Entry">Typed in</option><option value="Dropdown">Dropdown</option><option value="Formula">Formula</option></select></div><p class="count" id="pcount"></p><div class="panel scroll" style="padding:0"><table class="lst stack"><thead><tr><th>Code</th><th>Parameter</th><th>Stage</th><th>Type</th><th>Processes</th></tr></thead><tbody id="ptab"></tbody></table></div></section>
+<section id="v-valid" data-view hidden>
+<style>
+.vsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:0 0 18px}
+.vsum a{display:block;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;border-left:5px solid var(--acc)}
+.vsum a.warn{border-left-color:var(--amb)}
+.vsum b{display:block;font-size:26px;font-weight:800}
+.vsum span{font-size:13px;color:var(--soft)}
+.vchk{margin-top:16px;scroll-margin-top:16px}
+.vchk h3{font-size:19px;font-weight:800;margin:0 0 4px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.vchk .st{font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;background:var(--tint);color:var(--accD)}
+.vchk .st.warn{background:#FCEFD9;color:#8A5300}
+.vchk .rule{color:var(--soft);margin:0 0 12px;font-size:14px}
+.vt{width:100%;border-collapse:collapse;font-size:14px}
+.vt th{text-align:left;font-size:12px;letter-spacing:.04em;color:var(--soft);font-weight:800;padding:8px 10px;border-bottom:1px solid var(--line)}
+.vt td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.vt button{border:0;background:none;padding:0;text-align:left;font:inherit;color:inherit}
+.vt button b{color:var(--accD)}
+.vt .why{color:var(--soft);font-size:13px;max-width:52ch}
+.vok{color:var(--soft);margin:0}
+</style>
+<div class="panel"><h2 style="font-size:24px;font-weight:800;margin-bottom:6px">Validation: business processes against the ACA model</h2>
+<p class="sec-p" id="vintro"></p>
+<div class="vsum" id="vsum"></div>
+<p class="hint" style="margin:0">Click a code to open its details, or a process number to see it on the Business processes page. The checks run on the dashboard's own data each time the page opens.</p></div>
+<div id="vlist"></div>
+</section>
 <p class="muted" id="loading">Loading the model…</p>
 </main>
 </div>
@@ -237,8 +263,8 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:var(--tint)}
 const STN=['Identify the asset','Plan the sample','Assess condition','Life, grade and risk','Prioritise','Choose the treatment','Cost the investment','Budget and benefits','Decide','Roll up to AIP'];
 const STD=['IDs, location, classification, technical data','How many assets to inspect','Condition, failures, documents, impacts','Remaining life, grade, risk score','Criticality and priority score','Repair, replace or other option','CapEx, OpEx, life-cycle cost','Yearly budget 2027 to 2033 and savings','NPV, IRR, rationale and decision','36 investment plans (AIPs)'];
 const STC=['#0B4B52','#11616A','#177782','#1E8D99','#26A3B0','#2E5F86','#386F9A','#4580AE','#5A93C0','#12A4B4'];
-const NICON={"home": "<path d=\"M3 10.5 12 3l9 7.5\"/><path d=\"M5 9.5V21h14V9.5\"/><path d=\"M10 21v-6h4v6\"/>", "map": "<circle cx=\"12\" cy=\"5\" r=\"2.2\"/><circle cx=\"5\" cy=\"19\" r=\"2.2\"/><circle cx=\"19\" cy=\"19\" r=\"2.2\"/><path d=\"M12 7.2v4.3M12 11.5 6.4 17.2M12 11.5l5.6 5.7\"/>", "bp": "<circle cx=\"6\" cy=\"6\" r=\"2.2\"/><circle cx=\"18\" cy=\"6\" r=\"2.2\"/><circle cx=\"12\" cy=\"18\" r=\"2.2\"/><path d=\"M8 7.2 10.8 16M16 7.2 13.2 16M8.2 6h7.6\"/>", "groups": "<rect x=\"4\" y=\"4\" width=\"6.5\" height=\"6.5\" rx=\"1.5\"/><rect x=\"13.5\" y=\"4\" width=\"6.5\" height=\"6.5\" rx=\"1.5\"/><rect x=\"4\" y=\"13.5\" width=\"6.5\" height=\"6.5\" rx=\"1.5\"/><rect x=\"13.5\" y=\"13.5\" width=\"6.5\" height=\"6.5\" rx=\"1.5\"/>", "formulas": "<path d=\"M17 4H7l6 8-6 8h10\"/>", "dropdowns": "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2.5\"/><path d=\"M8 9h8M8 12.5h8M8 16h5\"/>", "params": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"14\" rx=\"2\"/><path d=\"M3.5 10h17M9.5 10v9\"/>"};
-const VIEWS=[['home','Overview'],['map','Mind map'],['bp','Business processes'],['groups','Linked groups'],['formulas','Formulas'],['dropdowns','Dropdowns & legends'],['params','Parameters']];
+const NICON={"valid":"<path d=\"M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z\"/><path d=\"M9 12l2 2 4-4\"/>","home": "<path d=\"M3 10.5 12 3l9 7.5\"/><path d=\"M5 9.5V21h14V9.5\"/><path d=\"M10 21v-6h4v6\"/>", "map": "<circle cx=\"12\" cy=\"5\" r=\"2.2\"/><circle cx=\"5\" cy=\"19\" r=\"2.2\"/><circle cx=\"19\" cy=\"19\" r=\"2.2\"/><path d=\"M12 7.2v4.3M12 11.5 6.4 17.2M12 11.5l5.6 5.7\"/>", "bp": "<circle cx=\"6\" cy=\"6\" r=\"2.2\"/><circle cx=\"18\" cy=\"6\" r=\"2.2\"/><circle cx=\"12\" cy=\"18\" r=\"2.2\"/><path d=\"M8 7.2 10.8 16M16 7.2 13.2 16M8.2 6h7.6\"/>", "groups": "<rect x=\"4\" y=\"4\" width=\"6.5\" height=\"6.5\" rx=\"1.5\"/><rect x=\"13.5\" y=\"4\" width=\"6.5\" height=\"6.5\" rx=\"1.5\"/><rect x=\"4\" y=\"13.5\" width=\"6.5\" height=\"6.5\" rx=\"1.5\"/><rect x=\"13.5\" y=\"13.5\" width=\"6.5\" height=\"6.5\" rx=\"1.5\"/>", "formulas": "<path d=\"M17 4H7l6 8-6 8h10\"/>", "dropdowns": "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2.5\"/><path d=\"M8 9h8M8 12.5h8M8 16h5\"/>", "params": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"14\" rx=\"2\"/><path d=\"M3.5 10h17M9.5 10v9\"/>"};
+const VIEWS=[['home','Overview'],['map','Mind map'],['bp','Business processes'],['groups','Linked groups'],['formulas','Formulas'],['dropdowns','Dropdowns & legends'],['params','Parameters'],['valid','Validation']];
 const MODES=[[1,'C','Collect','mC'],[2,'U','Update','mU'],[4,'K','Calculate','mK'],[8,'H','Check','mH']];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=i=>document.getElementById(i);
@@ -462,6 +488,41 @@ function bpDetail(){
 function bpSel(n){const p=pname(n);if(!p)return;BV.f=p[2];BV.n=+n;BV.s=null;drawBP();$('bpmap').scrollIntoView({behavior:'smooth',block:'nearest'})}
 
 
+
+/* ---------- validation ---------- */
+const VNOTE={
+ A0:'A row counter in the model. It is not in the Studio, so no process can use it. Usually fine.',
+ AA4:'Not in the Studio. It feeds AA5 Risk-Adjusted NPV, which processes do use, so the input has no owner. Ask for it to be added to the Studio.',
+ A54:'Typed in at Tabuk, but the Studio only calculates it. Decide which process enters it, for example handover (BP 106) or contract registration (BP 166).',
+ A55:'Typed in at Tabuk, but the Studio only calculates or checks it. Same decision as A54.',
+ A57:'A dropdown at Tabuk, but the Studio only calculates or checks it. The model formula for this column also tests the FAC Tag (A14), not the CAFM ID.',
+ A58:'A dropdown at Tabuk, but the Studio only calculates or checks it. Confirm which process records the FAR result.',
+ G5:'A dropdown at Tabuk, but the Studio only calculates it. Confirm whether it is chosen by a person or worked out.',
+ B2:'At Tabuk this column copies A16 Total Quantity by formula, so the Studio link really belongs to A16. A model quirk, not a process error.',
+ B8:'At Tabuk this column copies A17 Unit by formula. Same as B2.',
+ G1:'At Tabuk this column copies A34 Date of Service by formula. Same as B2.'};
+const VYR=/^[VWXZ][2-7]$/;
+const vmask=c=>(B.uses[c]?B.uses[c].p:[]).reduce((a,x)=>a|x[1],0);
+function valid(){
+  const A=P.filter(p=>p.lv==='Asset'&&!VYR.test(p.c)),U=B.uses,has=c=>U[c]&&U[c].p.length;
+  const c1=A.filter(p=>!has(p.c));
+  const ins=A.filter(p=>p.t!=='Formula'),c2=ins.filter(p=>has(p.c)&&!(vmask(p.c)&3));
+  const fs=A.filter(p=>p.t==='Formula'),c3=fs.filter(p=>vmask(p.c)&1);
+  const c4=[];D.L.forEach(([a,b])=>{const pa=byKey['Asset:'+a],pb=byKey['Asset:'+b];if(pa&&pb&&!VYR.test(a)&&!has(a)&&has(b))c4.push([pa,pb])});
+  const wr=A.map(p=>[p,new Set((U[p.c]?U[p.c].p:[]).filter(x=>x[1]&7).map(x=>x[0]))]).filter(x=>x[1].size>=6).sort((a,b)=>b[1].size-a[1].size);
+  const np=B.procs.map(p=>+p[0]).filter(n=>!procUse[n]);
+  const C=[
+   {id:'v1',t:'Every parameter is used by a process',r:'Each asset-level ACA parameter should be linked to at least one business process.',pass:`${A.length-c1.length} of ${A.length} pass`,bad:c1.length,rows:c1.map(p=>[p,'',VNOTE[p.c]||'No process uses this parameter.'])},
+   {id:'v2',t:'Every input has a process that fills it in',r:'A typed-in or dropdown value needs at least one process that Collects (C) or Updates (U) it. Otherwise nobody enters it.',pass:`${ins.length-c2.length} of ${ins.length} pass`,bad:c2.length,rows:c2.map(p=>[p,mchips(vmask(p.c)),VNOTE[p.c]||'Only calculated or checked by processes.'])},
+   {id:'v3',t:'Formulas are calculated, not typed',r:'A formula value should be Calculated (K) or Checked (H) by processes, never Collected (C).',pass:`${fs.length-c3.length} of ${fs.length} pass`,bad:c3.length,rows:c3.map(p=>[p,mchips(vmask(p.c)),VNOTE[p.c]||'A process collects a value the model calculates.'])},
+   {id:'v4',t:'Formula inputs come from a process',r:'Every value a formula uses must itself be produced by some process, or the formula cannot be fed.',pass:c4.length?`${c4.length} gap${c4.length>1?'s':''}`:'All pass',bad:c4.length,rows:c4.map(([a,b])=>[a,`feeds <button data-open="Asset:${esc(b.c)}"><b>${esc(b.c)}</b> ${esc(b.n)}</button>`,VNOTE[a.c]||'This input has no process.'])},
+   {id:'v5',t:'Clear ownership',r:'A value collected, updated or calculated by 6 or more processes needs one agreed owner, or records can conflict.',pass:`${wr.length} to agree`,bad:wr.length,warnOnly:true,rows:wr.map(([p,s])=>[p,`${s.size} processes`,[...s].map(n=>`<button data-bpsel="${n}" data-go="bp"><b>${pname(n)[0]}</b></button>`).join(', ')])},
+   {id:'v6',t:'Processes that use no ACA parameter',r:'These processes stay in the library because the work is needed, but they take nothing from the model. Confirm that is right.',pass:`${np.length} to confirm`,bad:np.length,warnOnly:true,rows:np.map(n=>[null,`<button data-bpsel="${n}" data-go="bp"><b>BP ${pname(n)[0]}</b> ${esc(pname(n)[1])}</button>`,esc(B.fx[pname(n)[2]])])}];
+  $('vintro').textContent=`Six checks compare the ${B.procs.length} business processes with the ${A.length} asset-level ACA parameters (the yearly 2027 to 2033 columns count once). Four are rules that should pass. Two list things to agree with the team. The Studio is built on the Taif model and this dashboard on the Tabuk model, so some gaps come from differences between the two models.`;
+  $('vsum').innerHTML=C.map(c=>`<a href="#valid" data-vjump="${c.id}" class="${c.bad?'warn':''}"><b>${c.bad?c.bad:'✓'}</b><span>${esc(c.t)}<br>${esc(c.pass)}</span></a>`).join('');
+  $('vlist').innerHTML=C.map((c,i)=>`<div class="panel vchk" id="${c.id}"><h3>${i+1}. ${esc(c.t)} <span class="st ${c.bad?'warn':''}">${esc(c.pass)}</span></h3><p class="rule">${esc(c.r)}</p>${c.rows.length?`<div class="scroll"><table class="vt"><thead><tr><th>${c.id==='v6'?'Process':'Parameter'}</th><th>${c.id==='v5'?'Written by':c.id==='v4'?'Feeds':c.id==='v6'?'':'What processes do'}</th><th>${c.id==='v5'?'Processes':c.id==='v6'?'Team':'Why it matters / what to decide'}</th></tr></thead><tbody>${c.rows.map(([p,m,w])=>`<tr><td>${p?`<button data-open="Asset:${esc(p.c)}"><b>${esc(p.c)}</b> ${esc(p.n)}</button><br><span class="muted">${tname(p.t)} · Stage ${p.st}</span>`:m}</td><td>${p?m:''}</td><td class="why">${w}</td></tr>`).join('')}</tbody></table></div>`:'<p class="vok">Everything passes.</p>'}</div>`).join('');
+}
+
 /* ---------- other tabs ---------- */
 function groups(){
   $('groups').innerHTML=D.G.map(g=>{const ch=g.l.map(l=>{const[a,b]=l.split(' → ');return`<span class="chain"><button class="chip" data-code="${esc(a)}">${esc(a)}</button><span class="ar">→</span><button class="chip" data-code="${esc(b)}">${esc(b)}</button></span>`}).join('');
@@ -499,6 +560,7 @@ document.addEventListener('click',e=>{
   const bst=e.target.closest('[data-bpstage]');if(bst){const s=+bst.dataset.bpstage;BV.s=BV.s===s?null:s;BV.n=null;BV.f=null;drawBP();return}
   const bg=e.target.closest('[data-bpgrp]');if(bg){const[s,g]=bg.dataset.bpgrp.split(/\|(.+)/);document.querySelector(`#bpd .srow:nth-child(${[...new Set((procUse[BV.n]||[]).map(([k])=>byKey[k].st))].sort((a,b)=>a-b).indexOf(+s)+1})`)?.scrollIntoView({behavior:'smooth',block:'center'});return}
   const vt=e.target.closest('[data-bpview]');if(vt){BV.view=vt.dataset.bpview;BV.n=null;BV.s=null;drawBP();return}
+  const vj=e.target.closest('[data-vjump]');if(vj){e.preventDefault();$(vj.dataset.vjump).scrollIntoView({behavior:'smooth',block:'start'});return}
   const bb=e.target.closest('[data-bpback]');if(bb){if(bb.dataset.bpback==='all'){BV.f=null}BV.n=null;BV.s=null;drawBP();return}
   const ce=e.target.closest('[data-cell]');if(ce){const[f,s]=ce.dataset.cell.split('|').map(Number);openCell(f,s);return}
   const c=e.target.closest('[data-code]');if(c){open('Asset:'+c.dataset.code);return}
@@ -516,7 +578,7 @@ Promise.resolve([JSON.parse(document.getElementById('dj').textContent),JSON.pars
   [['Asset',b.uses],['AIP',b.ua||{}]].forEach(([lv,U])=>Object.entries(U).forEach(([c,u])=>{const k=lv+':'+c,p=byKey[k];if(!p)return;u.p.forEach(([n,m,bs])=>{(procUse[n]=procUse[n]||[]).push([k,m,bs]);(stageProcs[p.st]=stageProcs[p.st]||new Set()).add(n)})}));
   $('plist').innerHTML=P.map(p=>`<option value="${esc(p.c+' '+p.n+(p.lv==='AIP'?' (AIP)':''))}">`).join('');
   $('pst').innerHTML+=STN.map((n,i)=>`<option value="${i+1}">${i+1}. ${esc(n)}</option>`).join('');
-  buildTree();home();bp();groups();formulas();dropdowns();params();drawTree();
+  buildTree();home();bp();groups();formulas();dropdowns();params();valid();drawTree();
   $('tree').addEventListener('click',e=>{const g=e.target.closest('.nd');if(g)treeClick(g.dataset.n)});
   $('tree').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const g=e.target.closest('.nd');if(g){e.preventDefault();treeClick(g.dataset.n)}}});
   $('exS').onclick=()=>{T.k.forEach(s=>openN.add(s.id));drawTree()};
