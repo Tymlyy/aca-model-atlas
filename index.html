@@ -133,6 +133,13 @@ h1{font-size:clamp(32px,4.2vw,46px);font-weight:800;margin:0 0 10px;letter-spaci
 .crumbs button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;font-weight:700;font-size:13px;min-height:36px}
 .crumbs span{color:var(--soft)}
 .vhead{margin-top:6px}
+.isstog{margin-left:auto;display:inline-flex;align-items:center;gap:8px;border:1px solid #E0892B;color:#8A5300;background:var(--card);border-radius:999px;padding:7px 14px;font-weight:700;font-size:13px;min-height:38px}
+.isstog i{width:12px;height:12px;border-radius:50%;border:2.2px solid #E0892B}
+.isstog[aria-pressed=true]{background:#E0892B;color:#fff}.isstog[aria-pressed=true] i{border-color:#fff}
+.pchips button.flag{border-color:#E0892B;box-shadow:inset 0 0 0 1px #E0892B}
+.vflag{background:#FCEFD9;border:1px solid #F0C98A;border-radius:12px;padding:12px 14px;margin:0 0 14px}
+.vflag h4{margin:0 0 6px;font-size:14px;font-weight:800;color:#8A5300}.vflag ul{margin:0;padding-left:18px;display:grid;gap:5px;font-size:14px}
+.vmap{border:1px solid var(--line)!important;border-radius:999px!important;padding:2px 10px!important;font-size:12px!important;font-weight:700;margin-top:6px;color:var(--accD)!important;background:var(--card)!important}
 .vtog{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;margin:0 0 10px;background:var(--bg)}
 .vtog button{border:0;background:none;border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px;min-height:40px;color:var(--soft)}
 .vtog button[aria-pressed=true]{background:var(--side);color:#fff}
@@ -166,7 +173,7 @@ h1{font-size:clamp(32px,4.2vw,46px);font-weight:800;margin:0 0 10px;letter-spaci
 <div id="bpctl"><div class="bptop"><div class="crumbs" id="bpcr"></div><input id="bpq" type="search" placeholder="Find a process (number or name)" aria-label="Find a business process" list="blist"><datalist id="blist"></datalist></div>
 <p class="hint" id="bphint"></p></div>
 <div id="vnet"><div class="bpwrap"><svg id="bpmap" role="img" aria-label="Network map: business processes grouped by team around the ACA model stages"></svg></div>
-<div class="keys" style="margin-top:10px"><span><svg width="34" height="10" aria-hidden="true"><line x1="0" y1="5" x2="34" y2="5" stroke="var(--soft)" stroke-width="2"/></svg> Process writes to the model (collects, updates or calculates)</span><span><svg width="34" height="10" aria-hidden="true"><line x1="0" y1="5" x2="34" y2="5" stroke="var(--soft)" stroke-width="2" stroke-dasharray="5 4"/></svg> Process reads the value to decide</span><span>Bigger dot: more ACA parameters used</span></div></div>
+<div class="keys" style="margin-top:10px"><span><svg width="34" height="10" aria-hidden="true"><line x1="0" y1="5" x2="34" y2="5" stroke="var(--soft)" stroke-width="2"/></svg> Process writes to the model (collects, updates or calculates)</span><span><svg width="34" height="10" aria-hidden="true"><line x1="0" y1="5" x2="34" y2="5" stroke="var(--soft)" stroke-width="2" stroke-dasharray="5 4"/></svg> Process reads the value to decide</span><span>Bigger dot: more ACA parameters used</span><button class="isstog" data-bpiss aria-pressed="false"><i></i>Show validation issues</button></div></div>
 <div id="vflow" hidden><div class="bpwrap"><svg id="bpflow" role="img" aria-label="Connection lines between teams or processes and ACA model stages"></svg></div></div>
 <div id="vval" hidden>
 <style>
@@ -377,7 +384,7 @@ function bp(){
   $('blist').innerHTML=B.procs.map(p=>`<option value="${esc(p[0]+' '+p[1])}">`).join('');
   drawBP();
 }
-const BV={f:null,n:null,s:null};
+const BV={f:null,n:null,s:null,p:null,iss:false};let VI={par:{},proc:{},st:{},n:0};
 const trunc=(t,n)=>t.length>n?t.slice(0,n-1)+'…':t;
 function stagesOf(list){const o={};list.forEach(n=>(procUse[n]||[]).forEach(([k])=>{const s=byKey[k].st;o[s]=(o[s]||0)+1}));return o}
 const TEAMC=i=>`hsl(${(i*137.5+190)%360} 42% 48%)`;
@@ -396,8 +403,9 @@ function netLayout(){
 function wrap2(t,n){const w=t.split(' ');let a='',b='';w.forEach(x=>{if(!b&&(a+' '+x).trim().length<=n)a=(a+' '+x).trim();else b=(b+' '+x).trim()});return[a,b.length>n+4?b.slice(0,n+2)+'…':b]}
 function procStages(n){const o={};(procUse[n]||[]).forEach(([k,m,bs])=>{const s=byKey[k].st;(o[s]=o[s]||{w:0,s:0,i:0}).w++;o[s][bs==='i'?'i':'s']++});return o}
 function drawNet(){
-  const L=netLayout(),sel=BV.n,fs=BV.f,ss=BV.s;
-  const on=n=>sel!==null?n===sel:fs!==null?L.nodes[n].f===fs:ss!==null?(procUse[n]||[]).some(([k])=>byKey[k].st===ss):true;
+  const L=netLayout(),sel=BV.n,fs=BV.f,ss=BV.s,fp=BV.p&&byKey[BV.p]?BV.p:null,fpP=fp?byKey[fp]:null;
+  const fpU=fp?((fpP.lv==='Asset'?B.uses:(B.ua||{}))[fpP.c]||{p:[]}).p:[],fpM={};fpU.forEach(x=>fpM[x[0]]=x);
+  const on=n=>fp?!!fpM[n]:sel!==null?n===sel:fs!==null?L.nodes[n].f===fs:ss!==null?(procUse[n]||[]).some(([k])=>byKey[k].st===ss):true;
   const curve=(x1,y1,x2,y2)=>{const mx=(x1+x2)/2,my=(y1+y2)/2,dx=L.cx-mx,dy=L.cy-my,qx=mx+dx*.25-(y2-y1)*.12,qy=my+dy*.25+(x2-x1)*.12;return`M${x1.toFixed(1)},${y1.toFixed(1)} Q${qx.toFixed(1)},${qy.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`};
   let bg='',fg='',h='';
   // halos
@@ -405,6 +413,7 @@ function drawNet(){
   h+=`<circle class="halo" cx="${L.cx}" cy="${L.cy}" r="205" fill="var(--acc)" opacity=".05"/><circle class="halo" cx="${L.cx}" cy="${L.cy}" r="130" fill="none" stroke="var(--line)" stroke-dasharray="3 5"/>`;
   // lines
   Object.keys(L.nodes).forEach(n=>{n=+n;const p=L.nodes[n],ps=procStages(n),act=on(n);
+    if(fp){if(!fpM[n])return;const t=L.st[fpP.st-1],x=fpM[n],rd=x[2]==='i'||!(x[1]&7),dd=rd?curve(t.x,t.y,p.x,p.y):curve(p.x,p.y,t.x,t.y);fg+=`<path d="${dd}" stroke="${TEAMC(p.f)}" stroke-width="2" ${rd?'stroke-dasharray="6 5"':''} opacity=".9" fill="none" marker-end="url(#ar)"><title>${esc(pname(n)[0]+' '+pname(n)[1])}: ${rd?'reads':'writes'} ${esc(fpP.c)}</title></path>`;return}
     Object.entries(ps).forEach(([s,v])=>{s=+s;if(ss!==null&&s!==ss&&sel===null)return;const t=L.st[s-1];
       if(!act){bg+=`<path d="${curve(p.x,p.y,t.x,t.y)}" stroke="var(--soft)" stroke-width=".6" opacity=".07" fill="none"/>`;return}
       const focus=sel!==null||fs!==null||ss!==null,c=TEAMC(p.f),wd=sel!==null?1.4+Math.min(4,v.w/4):.9;
@@ -416,20 +425,23 @@ function drawNet(){
   // process dots
   Object.entries(L.nodes).forEach(([n,p])=>{n=+n;const act=on(n),u=!(procUse[n]||[]).length,c=TEAMC(p.f);
     h+=`<g class="pnode" data-bpsel="${n}" tabindex="0" role="button" aria-label="BP ${esc(pname(n)[0])} ${esc(pname(n)[1])}"><title>BP ${esc(pname(n)[0])} ${esc(pname(n)[1])} (${(procUse[n]||[]).length} ACA parameters)</title><circle class="hit" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${Math.max(p.r+2.5,7).toFixed(1)}"/><circle class="pn" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(n===sel?p.r+3:p.r).toFixed(1)}" fill="${u?'var(--card)':c}" stroke="${n===sel?'var(--ink)':c}" stroke-width="${n===sel?2.5:1}" opacity="${act?1:.22}" pointer-events="none"/></g>`});
+  if(BV.iss)Object.entries(L.nodes).forEach(([n,p])=>{if(VI.proc[n])h+=`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(p.r+4.5).toFixed(1)}" fill="none" stroke="#E0892B" stroke-width="2.2" opacity="${on(+n)?1:.35}" pointer-events="none"/>`});
   // team labels
   L.teams.forEach(t=>{const lx=t.x+(t.cr+22)*Math.cos(t.a),ly=t.y+(t.cr+22)*Math.sin(t.a)*0.9,an=Math.cos(t.a)>.25?'start':Math.cos(t.a)<-.25?'end':'middle',[a,b]=wrap2(B.fx[t.f],22);
     h+=`<text class="tl" data-bpteam="${t.f}" x="${lx.toFixed(0)}" y="${(ly-(b?6:0)).toFixed(0)}" text-anchor="${an}" font-size="13" font-weight="800" fill="${TEAMC(t.f)}" opacity="${fs===null||fs===t.f?1:.4}" tabindex="0" role="button"><tspan x="${lx.toFixed(0)}">${esc(a)}</tspan>${b?`<tspan x="${lx.toFixed(0)}" dy="15">${esc(b)}</tspan>`:''}</text>`});
   // stages
   const used=sel!==null?procStages(sel):null;
-  L.st.forEach(t=>{const act=used?!!used[t.s]:ss===null||ss===t.s,np=(stageProcs[t.s]||new Set()).size,c=Math.cos(t.a),sn=Math.sin(t.a),an=c>.3?'start':c<-.3?'end':'middle',lx=t.x+c*25,ly=t.y+sn*27;
+  L.st.forEach(t=>{const act=fp?fpP.st===t.s:used?!!used[t.s]:ss===null||ss===t.s,np=(stageProcs[t.s]||new Set()).size,c=Math.cos(t.a),sn=Math.sin(t.a),an=c>.3?'start':c<-.3?'end':'middle',lx=t.x+c*25,ly=t.y+sn*27;
     h+=`<g class="sn" data-bpstage="${t.s}" tabindex="0" role="button" opacity="${act?1:.3}"><title>Stage ${t.s}. ${esc(STN[t.s-1])}: used by ${np} processes</title><circle cx="${t.x.toFixed(1)}" cy="${t.y.toFixed(1)}" r="${ss===t.s?20:17}" fill="${STC[t.s-1]}" stroke="${ss===t.s?'var(--ink)':'#fff'}" stroke-width="2"/><text x="${t.x.toFixed(1)}" y="${t.y.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="800" fill="#fff">${t.s}</text><text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${an}" dominant-baseline="central" font-size="11" font-weight="700" fill="var(--ink)">${esc(STN[t.s-1])}</text></g>`});
-  h+=`<text x="${L.cx}" y="${L.cy-6}" text-anchor="middle" font-size="17" font-weight="800" fill="var(--side)">ACA model</text><text x="${L.cx}" y="${L.cy+14}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--soft)">10 stages</text>`;
+  if(BV.iss)L.st.forEach(t=>{const k=VI.st[t.s];if(k)h+=`<g pointer-events="none"><circle cx="${(t.x+15).toFixed(1)}" cy="${(t.y-15).toFixed(1)}" r="10" fill="#E0892B" stroke="#fff" stroke-width="1.5"/><text x="${(t.x+15).toFixed(1)}" y="${(t.y-15).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="800" fill="#fff">${k}</text></g>`});
+  if(fp){const t=fpP.c+'  '+trunc(fpP.n,40),w=t.length*6.6+24,st=L.st[fpP.st-1];h+=`<g pointer-events="none"><rect x="${(st.x-w/2).toFixed(1)}" y="${(st.y+24).toFixed(1)}" width="${w}" height="24" rx="12" fill="${VI.par[fpP.c]?'#E0892B':'var(--side)'}"/><text x="${st.x.toFixed(1)}" y="${(st.y+36).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="800" fill="#fff">${esc(t)}</text></g>`}
+  if(!fp)h+=`<text x="${L.cx}" y="${L.cy-6}" text-anchor="middle" font-size="17" font-weight="800" fill="var(--side)">ACA model</text><text x="${L.cx}" y="${L.cy+14}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--soft)">10 stages</text>`;
   // selected label pill
   if(sel!==null&&L.nodes[sel]){const p=L.nodes[sel],t=pname(sel)[0]+'  '+trunc(pname(sel)[1],40),w=t.length*6.6+24,x=Math.min(L.W-w-4,Math.max(4,p.x-w/2)),y=p.y+p.r+8;h+=`<g pointer-events="none"><rect x="${x}" y="${y}" width="${w}" height="24" rx="12" fill="${TEAMC(p.f)}"/><text x="${x+w/2}" y="${y+12}" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="800" fill="#fff">${esc(t)}</text></g>`}
   const defs=`<defs><marker id="ar" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="context-stroke"/></marker></defs>`;
   const svg=$('bpmap');svg.setAttribute('viewBox',`0 0 ${L.W} ${L.H}`);svg.innerHTML=defs+h;
-  $('bpcr').innerHTML=`<button data-bpback="all">All teams</button>`+(BV.f!==null?`<span>›</span><button data-bpback="team">${esc(B.fx[BV.f])}</button>`:'')+(BV.n!==null?`<span>›</span><b>BP ${esc(pname(BV.n)[0])}</b>`:'')+(BV.s!==null&&BV.n===null?`<span>›</span><b>Stage ${BV.s}</b>`:'');
-  $('bphint').textContent=BV.n!==null?'Arrows show how this process connects to the ACA model. A solid arrow goes into the model when the process collects, updates or calculates values there. A dashed arrow comes out of the model when the process reads values to decide.':BV.f!==null?'This team’s processes are highlighted. Click one of its dots to see its arrows to the ACA model.':BV.s!==null?'The processes that use this stage are highlighted, with their lines to it.':'Each dot is a business process, grouped by team around the ACA model. Click a dot to see how it connects to the model, a team name to highlight its processes, or a stage number to see who uses it.';
+  $('bpcr').innerHTML=`<button data-bpback="all">All teams</button>`+(BV.f!==null?`<span>›</span><button data-bpback="team">${esc(B.fx[BV.f])}</button>`:'')+(BV.n!==null?`<span>›</span><b>BP ${esc(pname(BV.n)[0])}</b>`:'')+(fp?`<span>›</span><b>${esc(fpP.c)} ${esc(trunc(fpP.n,30))}</b>`:'')+(BV.s!==null&&BV.n===null?`<span>›</span><b>Stage ${BV.s}</b>`:'');
+  $('bphint').textContent=fp?`Every process that uses ${fpP.c} is highlighted, with an arrow to its stage. A solid arrow means the process writes the value. A dashed arrow means it only reads it.`:BV.n!==null?'Arrows show how this process connects to the ACA model. A solid arrow goes into the model when the process collects, updates or calculates values there. A dashed arrow comes out of the model when the process reads values to decide.':BV.f!==null?'This team’s processes are highlighted. Click one of its dots to see its arrows to the ACA model.':BV.s!==null?'The processes that use this stage are highlighted, with their lines to it.':'Each dot is a business process, grouped by team around the ACA model. Click a dot to see how it connects to the model, a team name to highlight its processes, or a stage number to see who uses it.';
   bpDetail();
 }
 function stagesOfP(L){const o={},ns=BV.f===null?Object.keys(procUse).map(Number):B.procs.filter(p=>p[2]===BV.f).map(p=>+p[0]);ns.forEach(n=>new Set((procUse[n]||[]).map(([k])=>byKey[k].st)).forEach(s=>o[s]=(o[s]||0)+1));return o}
@@ -473,12 +485,18 @@ function drawBP(){
     $('bphint').textContent=BV.f===null?'Each line joins a team to a stage of the ACA model. Thicker lines mean more parameters used. Click a team to see its processes, or a stage to highlight it.':BV.n===null?'Each line joins a process to a stage it uses. Click a process to see the exact groups and parameters.':'The lines show the groups of the mind map this process uses.';bpDetail()}
   else drawNet();
 }
+function vflagList(items){return items.length?`<div class="vflag"><h4>Validation points (${items.length})</h4><ul>${items.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:''}
 function bpDetail(){
   let h='';
+  if(BV.p&&byKey[BV.p]){
+    const p=byKey[BV.p],u=((p.lv==='Asset'?B.uses:(B.ua||{}))[p.c]||{p:[]}).p,iv=VI.par[p.c]||[];
+    h=`<div class="lhead"><span class="chip dk">${esc(p.c)}</span><span class="chip"><i style="width:10px;height:10px;border-radius:50%;background:${STC[p.st-1]};display:inline-block"></i> Stage ${p.st}. ${esc(STN[p.st-1])}</span><span class="chip">${tname(p.t)}</span><button class="chip" data-open="${esc(BV.p)}">Open parameter details</button></div><h3 style="font-size:20px;font-weight:800;margin:0 0 10px">${esc(p.n)}</h3>`+vflagList(iv.map(x=>`<b>${esc(x.t)}.</b> ${x.w}`))+(u.length?`<p class="muted" style="margin:0 0 6px">Used by ${u.length} business process${u.length===1?'':'es'}. Letters show what each one does with it.</p>${procList(u.map(x=>[x[0],x[1]]))}`:'<p class="muted">No business process uses this parameter.</p>');
+    $('bpd').innerHTML=h;return;
+  }
   if(BV.n!==null){
     const n=BV.n,p=pname(n),rows=procUse[n]||[],byS={};rows.forEach(([k,m])=>{const s=byKey[k].st;(byS[s]=byS[s]||[]).push([k,m])});
     const io=(B.iso||{})[n];h=`<div class="lhead"><span class="chip dk">BP ${esc(p[0])}</span><span class="chip" style="color:${TEAMC(p[2])}">${esc(B.fx[p[2]])}</span></div><h3 style="font-size:20px;font-weight:800;margin:0 0 4px">${esc(p[1])}</h3><p class="muted" style="margin:0 0 14px">Uses ${rows.length} ACA model parameters. Letters show what the process does with each one: ${MODES.map(x=>`<span class="m ${x[3]}">${x[1]}</span> ${x[2]}`).join(' · ')}</p>`+
-      (rows.length?`<div class="slist">${Object.keys(byS).sort((a,b)=>a-b).map(s=>`<div class="srow"><h4><i style="background:${STC[s-1]}"></i>Stage ${s}. ${esc(STN[s-1])} (${byS[s].length})</h4><div class="pchips">${byS[s].map(([k,m])=>`<button data-open="${esc(k)}"><b>${esc(byKey[k].c)}</b>${esc(trunc(byKey[k].n,40))}${byKey[k].lv==='AIP'?' (AIP)':''} ${mchips(m)}</button>`).join('')}</div></div>`).join('')}</div>`:'<p class="muted">This process uses no ACA model parameter. It stays in the library because the work itself is needed.</p>');
+      vflagList((VI.proc[n]||[]).map(x=>`<b>${esc(x.c)}</b> ${esc(x.t)}. ${x.w}`))+(rows.length?`<div class="slist">${Object.keys(byS).sort((a,b)=>a-b).map(s=>`<div class="srow"><h4><i style="background:${STC[s-1]}"></i>Stage ${s}. ${esc(STN[s-1])} (${byS[s].length})</h4><div class="pchips">${byS[s].map(([k,m])=>`<button data-open="${esc(k)}"${VI.par[byKey[k].c]&&byKey[k].lv==='Asset'?' class="flag" title="Has a validation point"':''}><b>${esc(byKey[k].c)}</b>${esc(trunc(byKey[k].n,40))}${byKey[k].lv==='AIP'?' (AIP)':''} ${mchips(m)}</button>`).join('')}</div></div>`).join('')}</div>`:'<p class="muted">This process uses no ACA model parameter. It stays in the library because the work itself is needed.</p>');
   }else if(BV.s!==null){
     const s=BV.s,items=(BV.f===null?B.fx.map((t,f)=>[f,t,B.procs.filter(p=>p[2]===f).map(p=>+p[0])]):B.procs.filter(p=>p[2]===BV.f).map(p=>[+p[0],p[0]+' '+p[1],[+p[0]]])).map(([id,t,ps])=>[id,t,ps.filter(n=>(procUse[n]||[]).some(([k])=>byKey[k].st===s)).length,(stagesOf(ps)[s]||0)]).filter(x=>x[3]).sort((a,b)=>b[3]-a[3]);
     const np=[...(stageProcs[s]||[])].length;
@@ -487,9 +505,11 @@ function bpDetail(){
     const list=(BV.f===null?Object.keys(procUse).map(Number):B.procs.filter(p=>p[2]===BV.f).map(p=>+p[0]).filter(n=>procUse[n])).sort((a,b)=>procUse[b].length-procUse[a].length).slice(0,8);
     h=`<h3 style="font-size:18px;font-weight:800;margin:0 0 10px">${BV.f===null?'Processes that use the most ACA parameters':'Busiest processes in this team'}</h3><ul class="toplist">${list.map(n=>`<li><button data-bpsel="${n}"><b>${pname(n)[0]}</b><span>${esc(pname(n)[1])}</span><span class="chip">${procUse[n].length}</span></button></li>`).join('')}</ul>`;
   }
+  if(BV.iss&&BV.n===null){const ps=Object.keys(VI.par).map(c=>byKey['Asset:'+c]).filter(p=>p&&(BV.s===null||p.st===BV.s));
+    h=`<div class="vflag"><h4>Validation points ${BV.s!==null?'in stage '+BV.s:'on the map'} (${ps.length} parameters, ${VI.n} processes)</h4><p style="margin:0 0 8px;font-size:14px">Orange rings mark processes with a validation point. Orange badges on the stages count the parameters with one. Click a parameter to see its processes on the map.</p><div class="pchips">${ps.map(p=>`<button class="flag" data-vmap="Asset:${esc(p.c)}" title="${esc(VI.par[p.c].map(x=>x.t).join('; '))}"><b>${esc(p.c)}</b>${esc(trunc(p.n,34))}</button>`).join('')}</div></div>`+h}
   $('bpd').innerHTML=h;
 }
-function bpSel(n){const p=pname(n);if(!p)return;BV.f=p[2];BV.n=+n;BV.s=null;drawBP();$('bpmap').scrollIntoView({behavior:'smooth',block:'nearest'})}
+function bpSel(n){const p=pname(n);if(!p)return;BV.p=null;BV.f=p[2];BV.n=+n;BV.s=null;drawBP();$('bpmap').scrollIntoView({behavior:'smooth',block:'nearest'})}
 
 
 
@@ -515,6 +535,17 @@ function valid(){
   const c4=[];D.L.forEach(([a,b])=>{const pa=byKey['Asset:'+a],pb=byKey['Asset:'+b];if(pa&&pb&&!VYR.test(a)&&!has(a)&&has(b))c4.push([pa,pb])});
   const wr=A.map(p=>[p,new Set((U[p.c]?U[p.c].p:[]).filter(x=>x[1]&7).map(x=>x[0]))]).filter(x=>x[1].size>=6).sort((a,b)=>b[1].size-a[1].size);
   const np=B.procs.map(p=>+p[0]).filter(n=>!procUse[n]);
+  VI={par:{},proc:{},st:{},n:0};
+  const addP=(p,t,w)=>{(VI.par[p.c]=VI.par[p.c]||[]).push({t,w})};
+  const addN=(n,c,t,w)=>{(VI.proc[n]=VI.proc[n]||[]).push({c,t,w})};
+  const users=c=>(U[c]?U[c].p:[]);
+  c1.forEach(p=>addP(p,'Not used by any process',VNOTE[p.c]||'No process uses this parameter.'));
+  c2.forEach(p=>{addP(p,'No process enters it',VNOTE[p.c]||'Processes only calculate or check it.');users(p.c).forEach(x=>addN(x[0],p.c,'is used here but no process enters it','Agree which process collects it.'))});
+  c3.forEach(p=>{addP(p,'Formula collected by a process',VNOTE[p.c]||'A process collects a value the model calculates.');users(p.c).filter(x=>x[1]&1).forEach(x=>addN(x[0],p.c,'is a formula this process collects','Check whether it should be calculated instead.'))});
+  c4.forEach(([a,b])=>{addP(a,'Formula input with no process',`Feeds ${b.c} ${b.n}. `+(VNOTE[a.c]||''));users(b.c).forEach(x=>addN(x[0],b.c,`depends on ${a.c}, which no process produces`,'The formula cannot be fed until an owner is agreed.'))});
+  wr.forEach(([p,st])=>{addP(p,`Written by ${st.size} processes`,'Needs one agreed owner, or records can conflict.');st.forEach(n=>addN(n,p.c,`is also written by ${st.size-1} other processes`,'Agree one owner.'))});
+  np.forEach(n=>addN(n,'','Uses no ACA parameter','Confirm the process needs nothing from the model.'));
+  Object.keys(VI.par).forEach(c=>{const p=byKey['Asset:'+c];if(p)VI.st[p.st]=(VI.st[p.st]||0)+1});VI.n=Object.keys(VI.proc).length;
   const C=[
    {id:'v1',t:'Every parameter is used by a process',r:'Each asset-level ACA parameter should be linked to at least one business process.',pass:`${A.length-c1.length} of ${A.length} pass`,bad:c1.length,rows:c1.map(p=>[p,'',VNOTE[p.c]||'No process uses this parameter.'])},
    {id:'v2',t:'Every input has a process that fills it in',r:'A typed-in or dropdown value needs at least one process that Collects (C) or Updates (U) it. Otherwise nobody enters it.',pass:`${ins.length-c2.length} of ${ins.length} pass`,bad:c2.length,rows:c2.map(p=>[p,mchips(vmask(p.c)),VNOTE[p.c]||'Only calculated or checked by processes.'])},
@@ -524,7 +555,7 @@ function valid(){
    {id:'v6',t:'Processes that use no ACA parameter',r:'These processes stay in the library because the work is needed, but they take nothing from the model. Confirm that is right.',pass:`${np.length} to confirm`,bad:np.length,warnOnly:true,rows:np.map(n=>[null,`<button data-bpsel="${n}" data-go="bp"><b>BP ${pname(n)[0]}</b> ${esc(pname(n)[1])}</button>`,esc(B.fx[pname(n)[2]])])}];
   $('vintro').textContent=`Six checks compare the ${B.procs.length} business processes with the ${A.length} asset-level ACA parameters (the yearly 2027 to 2033 columns count once). Four are rules that should pass. Two list things to agree with the team. The Studio is built on the Taif model and this dashboard on the Tabuk model, so some gaps come from differences between the two models.`;
   $('vsum').innerHTML=C.map(c=>`<a href="#valid" data-vjump="${c.id}" class="${c.bad?'warn':''}"><b>${c.bad?c.bad:'✓'}</b><span>${esc(c.t)}<br>${esc(c.pass)}</span></a>`).join('');
-  $('vlist').innerHTML=C.map((c,i)=>`<div class="panel vchk" id="${c.id}"><h3>${i+1}. ${esc(c.t)} <span class="st ${c.bad?'warn':''}">${esc(c.pass)}</span></h3><p class="rule">${esc(c.r)}</p>${c.rows.length?`<div class="scroll"><table class="vt"><thead><tr><th>${c.id==='v6'?'Process':'Parameter'}</th><th>${c.id==='v5'?'Written by':c.id==='v4'?'Feeds':c.id==='v6'?'':'What processes do'}</th><th>${c.id==='v5'?'Processes':c.id==='v6'?'Team':'Why it matters / what to decide'}</th></tr></thead><tbody>${c.rows.map(([p,m,w])=>`<tr><td>${p?`<button data-open="Asset:${esc(p.c)}"><b>${esc(p.c)}</b> ${esc(p.n)}</button><br><span class="muted">${tname(p.t)} · Stage ${p.st}</span>`:m}</td><td>${p?m:''}</td><td class="why">${w}</td></tr>`).join('')}</tbody></table></div>`:'<p class="vok">Everything passes.</p>'}</div>`).join('');
+  $('vlist').innerHTML=C.map((c,i)=>`<div class="panel vchk" id="${c.id}"><h3>${i+1}. ${esc(c.t)} <span class="st ${c.bad?'warn':''}">${esc(c.pass)}</span></h3><p class="rule">${esc(c.r)}</p>${c.rows.length?`<div class="scroll"><table class="vt"><thead><tr><th>${c.id==='v6'?'Process':'Parameter'}</th><th>${c.id==='v5'?'Written by':c.id==='v4'?'Feeds':c.id==='v6'?'':'What processes do'}</th><th>${c.id==='v5'?'Processes':c.id==='v6'?'Team':'Why it matters / what to decide'}</th></tr></thead><tbody>${c.rows.map(([p,m,w])=>`<tr><td>${p?`<button data-open="Asset:${esc(p.c)}"><b>${esc(p.c)}</b> ${esc(p.n)}</button><br><span class="muted">${tname(p.t)} · Stage ${p.st}</span><br><button class="vmap" data-vmap="Asset:${esc(p.c)}">Show on the map</button>`:m}</td><td>${p?m:''}</td><td class="why">${w}</td></tr>`).join('')}</tbody></table></div>`:'<p class="vok">Everything passes.</p>'}</div>`).join('');
 }
 
 /* ---------- other tabs ---------- */
@@ -559,13 +590,15 @@ function params(){
 document.addEventListener('click',e=>{
   const o=e.target.closest('[data-open]');if(o){open(o.dataset.open);return}
   const pr=e.target.closest('[data-proc]');if(pr){openProc(+pr.dataset.proc);return}
-  const bt=e.target.closest('[data-bpteam]');if(bt){const f=+bt.dataset.bpteam;BV.f=BV.f===f&&BV.n===null?null:f;BV.n=null;BV.s=null;drawBP();return}
+  const bt=e.target.closest('[data-bpteam]');if(bt){BV.p=null;const f=+bt.dataset.bpteam;BV.f=BV.f===f&&BV.n===null?null:f;BV.n=null;BV.s=null;drawBP();return}
   const bs=e.target.closest('[data-bpsel]');if(bs){if(bs.dataset.go){location.hash='bp';if(BV.view==='valid')BV.view='net'}bpSel(+bs.dataset.bpsel);return}
-  const bst=e.target.closest('[data-bpstage]');if(bst){const s=+bst.dataset.bpstage;BV.s=BV.s===s?null:s;BV.n=null;BV.f=null;drawBP();return}
+  const bst=e.target.closest('[data-bpstage]');if(bst){BV.p=null;const s=+bst.dataset.bpstage;BV.s=BV.s===s?null:s;BV.n=null;BV.f=null;drawBP();return}
   const bg=e.target.closest('[data-bpgrp]');if(bg){const[s,g]=bg.dataset.bpgrp.split(/\|(.+)/);document.querySelector(`#bpd .srow:nth-child(${[...new Set((procUse[BV.n]||[]).map(([k])=>byKey[k].st))].sort((a,b)=>a-b).indexOf(+s)+1})`)?.scrollIntoView({behavior:'smooth',block:'center'});return}
+  const vi=e.target.closest('[data-bpiss]');if(vi){BV.iss=!BV.iss;vi.setAttribute('aria-pressed',BV.iss);drawBP();return}
+  const vm=e.target.closest('[data-vmap]');if(vm){BV.view='net';BV.p=vm.dataset.vmap;BV.n=null;BV.f=null;BV.s=null;BV.iss=true;document.querySelectorAll('[data-bpiss]').forEach(b=>b.setAttribute('aria-pressed',true));drawBP();$('bpmap').scrollIntoView({behavior:'smooth',block:'start'});return}
   const vt=e.target.closest('[data-bpview]');if(vt){BV.view=vt.dataset.bpview;BV.n=null;BV.s=null;drawBP();return}
   const vj=e.target.closest('[data-vjump]');if(vj){e.preventDefault();$(vj.dataset.vjump).scrollIntoView({behavior:'smooth',block:'start'});return}
-  const bb=e.target.closest('[data-bpback]');if(bb){if(bb.dataset.bpback==='all'){BV.f=null}BV.n=null;BV.s=null;drawBP();return}
+  const bb=e.target.closest('[data-bpback]');if(bb){BV.p=null;if(bb.dataset.bpback==='all'){BV.f=null}BV.n=null;BV.s=null;drawBP();return}
   const ce=e.target.closest('[data-cell]');if(ce){const[f,s]=ce.dataset.cell.split('|').map(Number);openCell(f,s);return}
   const c=e.target.closest('[data-code]');if(c){open('Asset:'+c.dataset.code);return}
   const st=e.target.closest('[data-stage]');if(st){openN.add('s'+st.dataset.stage);location.hash='map';drawTree();return}
@@ -582,7 +615,7 @@ Promise.resolve([JSON.parse(document.getElementById('dj').textContent),JSON.pars
   [['Asset',b.uses],['AIP',b.ua||{}]].forEach(([lv,U])=>Object.entries(U).forEach(([c,u])=>{const k=lv+':'+c,p=byKey[k];if(!p)return;u.p.forEach(([n,m,bs])=>{(procUse[n]=procUse[n]||[]).push([k,m,bs]);(stageProcs[p.st]=stageProcs[p.st]||new Set()).add(n)})}));
   $('plist').innerHTML=P.map(p=>`<option value="${esc(p.c+' '+p.n+(p.lv==='AIP'?' (AIP)':''))}">`).join('');
   $('pst').innerHTML+=STN.map((n,i)=>`<option value="${i+1}">${i+1}. ${esc(n)}</option>`).join('');
-  buildTree();home();bp();groups();formulas();dropdowns();params();valid();drawTree();
+  buildTree();home();valid();bp();groups();formulas();dropdowns();params();drawTree();
   $('tree').addEventListener('click',e=>{const g=e.target.closest('.nd');if(g)treeClick(g.dataset.n)});
   $('tree').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const g=e.target.closest('.nd');if(g){e.preventDefault();treeClick(g.dataset.n)}}});
   $('exS').onclick=()=>{T.k.forEach(s=>openN.add(s.id));drawTree()};
