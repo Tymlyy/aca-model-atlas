@@ -132,6 +132,7 @@ h1{font-size:clamp(32px,4.2vw,46px);font-weight:800;margin:0 0 10px;letter-spaci
 .crumbs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}
 .crumbs button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;font-weight:700;font-size:13px;min-height:36px}
 .crumbs span{color:var(--soft)}
+.vhead{margin-top:6px}
 .vtog{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;margin:0 0 10px;background:var(--bg)}
 .vtog button{border:0;background:none;border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px;min-height:40px;color:var(--soft)}
 .vtog button[aria-pressed=true]{background:var(--side);color:#fff}
@@ -161,15 +162,41 @@ h1{font-size:clamp(32px,4.2vw,46px);font-weight:800;margin:0 0 10px;letter-spaci
 <div class="panel">
 <h2 style="font-size:24px;font-weight:800;margin-bottom:6px">How the business processes connect to the ACA model</h2>
 <p class="sec-p" id="bpintro" style="margin-bottom:12px"></p>
-<div class="bptop"><div class="crumbs" id="bpcr"></div><input id="bpq" type="search" placeholder="Find a process (number or name)" aria-label="Find a business process" list="blist"><datalist id="blist"></datalist></div>
-<p class="hint" id="bphint"></p>
-<div class="vtog" role="group" aria-label="Choose a view"><button data-bpview="net">Network map</button><button data-bpview="flow">Team to stage view</button></div>
+<div class="vtog" role="group" aria-label="Choose a view"><button data-bpview="net">Network map</button><button data-bpview="flow">Team to stage view</button><button data-bpview="valid">Validation</button></div>
+<div id="bpctl"><div class="bptop"><div class="crumbs" id="bpcr"></div><input id="bpq" type="search" placeholder="Find a process (number or name)" aria-label="Find a business process" list="blist"><datalist id="blist"></datalist></div>
+<p class="hint" id="bphint"></p></div>
 <div id="vnet"><div class="bpwrap"><svg id="bpmap" role="img" aria-label="Network map: business processes grouped by team around the ACA model stages"></svg></div>
 <div class="keys" style="margin-top:10px"><span><svg width="34" height="10" aria-hidden="true"><line x1="0" y1="5" x2="34" y2="5" stroke="var(--soft)" stroke-width="2"/></svg> Process writes to the model (collects, updates or calculates)</span><span><svg width="34" height="10" aria-hidden="true"><line x1="0" y1="5" x2="34" y2="5" stroke="var(--soft)" stroke-width="2" stroke-dasharray="5 4"/></svg> Process reads the value to decide</span><span>Bigger dot: more ACA parameters used</span></div></div>
 <div id="vflow" hidden><div class="bpwrap"><svg id="bpflow" role="img" aria-label="Connection lines between teams or processes and ACA model stages"></svg></div></div>
+<div id="vval" hidden>
+<style>
+.vsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:0 0 18px}
+.vsum a{display:block;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;border-left:5px solid var(--acc)}
+.vsum a.warn{border-left-color:var(--amb)}
+.vsum b{display:block;font-size:26px;font-weight:800}
+.vsum span{font-size:13px;color:var(--soft)}
+.vchk{margin-top:16px;scroll-margin-top:16px}
+.vchk h3{font-size:19px;font-weight:800;margin:0 0 4px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.vchk .st{font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;background:var(--tint);color:var(--accD)}
+.vchk .st.warn{background:#FCEFD9;color:#8A5300}
+.vchk .rule{color:var(--soft);margin:0 0 12px;font-size:14px}
+.vt{width:100%;border-collapse:collapse;font-size:14px}
+.vt th{text-align:left;font-size:12px;letter-spacing:.04em;color:var(--soft);font-weight:800;padding:8px 10px;border-bottom:1px solid var(--line)}
+.vt td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.vt button{border:0;background:none;padding:0;text-align:left;font:inherit;color:inherit}
+.vt button b{color:var(--accD)}
+.vt .why{color:var(--soft);font-size:13px;max-width:52ch}
+.vok{color:var(--soft);margin:0}
+</style>
+<div class="vhead"><h2 style="font-size:24px;font-weight:800;margin-bottom:6px">Validation: business processes against the ACA model</h2>
+<p class="sec-p" id="vintro"></p>
+<div class="vsum" id="vsum"></div>
+<p class="hint" style="margin:0">Click a code to open its details, or a process number to see it on the network map. The checks run on the dashboard's own data each time it opens.</p></div>
+<div id="vlist"></div>
+</div>
 </div>
 <div class="panel" id="bpd" style="margin-top:16px"></div>
-<details class="panel xm" style="margin-top:16px"><summary><b>Cross-match with the Studio</b> <span class="muted">How the dashboard parameters were matched to the cleaned-up process library</span></summary>
+<details id="bpxm" class="panel xm" style="margin-top:16px"><summary><b>Cross-match with the Studio</b> <span class="muted">How the dashboard parameters were matched to the cleaned-up process library</span></summary>
 <ul>
 <li><b>262 of 264</b> asset-level parameters match a Studio parameter. 147 match by the same name and the same Excel column. The rest match by name only, because the Studio is built on the Taif V14 model, where the cost and investment columns sit a few letters to the right of Tabuk.</li>
 <li><b>6 of 76</b> AIP-level parameters match a Studio system-level parameter: AIP Title, Chapter, No. of Composing Assets, Risk Score, Weighted Priority Score and Adjusted IRR.</li>
@@ -211,32 +238,7 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:var(--tint)}
 <section id="v-formulas" data-view hidden><div class="filters"><input id="fq" type="search" placeholder="Search formulas by code, name or symbol" aria-label="Search formulas"><select id="fl" aria-label="Level"><option value="">Asset and AIP level</option><option value="Asset">Asset level</option><option value="AIP">AIP level</option></select></div><p class="count" id="fcount"></p><div class="frow" id="flist"></div></section>
 <section id="v-dropdowns" data-view hidden><div class="filters"><input id="dq" type="search" placeholder="Search dropdowns or values" aria-label="Search dropdowns"><select id="ds" aria-label="Legend"><option value="">All dropdowns</option><option value="y">Legend from the Legends file</option><option value="p">Proposed legend (to confirm)</option></select></div><p class="count" id="dcount"></p><div class="frow" id="dlist"></div></section>
 <section id="v-params" data-view hidden><div class="filters"><input id="pq" type="search" placeholder="Search parameters" aria-label="Search parameters"><select id="pst" aria-label="Stage"><option value="">All stages</option></select><select id="pty" aria-label="Type"><option value="">All types</option><option value="Entry">Typed in</option><option value="Dropdown">Dropdown</option><option value="Formula">Formula</option></select></div><p class="count" id="pcount"></p><div class="panel scroll" style="padding:0"><table class="lst stack"><thead><tr><th>Code</th><th>Parameter</th><th>Stage</th><th>Type</th><th>Processes</th></tr></thead><tbody id="ptab"></tbody></table></div></section>
-<section id="v-valid" data-view hidden>
-<style>
-.vsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:0 0 18px}
-.vsum a{display:block;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;border-left:5px solid var(--acc)}
-.vsum a.warn{border-left-color:var(--amb)}
-.vsum b{display:block;font-size:26px;font-weight:800}
-.vsum span{font-size:13px;color:var(--soft)}
-.vchk{margin-top:16px;scroll-margin-top:16px}
-.vchk h3{font-size:19px;font-weight:800;margin:0 0 4px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.vchk .st{font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;background:var(--tint);color:var(--accD)}
-.vchk .st.warn{background:#FCEFD9;color:#8A5300}
-.vchk .rule{color:var(--soft);margin:0 0 12px;font-size:14px}
-.vt{width:100%;border-collapse:collapse;font-size:14px}
-.vt th{text-align:left;font-size:12px;letter-spacing:.04em;color:var(--soft);font-weight:800;padding:8px 10px;border-bottom:1px solid var(--line)}
-.vt td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-.vt button{border:0;background:none;padding:0;text-align:left;font:inherit;color:inherit}
-.vt button b{color:var(--accD)}
-.vt .why{color:var(--soft);font-size:13px;max-width:52ch}
-.vok{color:var(--soft);margin:0}
-</style>
-<div class="panel"><h2 style="font-size:24px;font-weight:800;margin-bottom:6px">Validation: business processes against the ACA model</h2>
-<p class="sec-p" id="vintro"></p>
-<div class="vsum" id="vsum"></div>
-<p class="hint" style="margin:0">Click a code to open its details, or a process number to see it on the Business processes page. The checks run on the dashboard's own data each time the page opens.</p></div>
-<div id="vlist"></div>
-</section>
+
 <p class="muted" id="loading">Loading the model…</p>
 </main>
 </div>
@@ -264,7 +266,7 @@ const STN=['Identify the asset','Plan the sample','Assess condition','Life, grad
 const STD=['IDs, location, classification, technical data','How many assets to inspect','Condition, failures, documents, impacts','Remaining life, grade, risk score','Criticality and priority score','Repair, replace or other option','CapEx, OpEx, life-cycle cost','Yearly budget 2027 to 2033 and savings','NPV, IRR, rationale and decision','36 investment plans (AIPs)'];
 const STC=['#0B4B52','#11616A','#177782','#1E8D99','#26A3B0','#2E5F86','#386F9A','#4580AE','#5A93C0','#12A4B4'];
 const NICON={"valid":"<path d=\"M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z\"/><path d=\"M9 12l2 2 4-4\"/>","home": "<path d=\"M3 10.5 12 3l9 7.5\"/><path d=\"M5 9.5V21h14V9.5\"/><path d=\"M10 21v-6h4v6\"/>", "map": "<circle cx=\"12\" cy=\"5\" r=\"2.2\"/><circle cx=\"5\" cy=\"19\" r=\"2.2\"/><circle cx=\"19\" cy=\"19\" r=\"2.2\"/><path d=\"M12 7.2v4.3M12 11.5 6.4 17.2M12 11.5l5.6 5.7\"/>", "bp": "<circle cx=\"6\" cy=\"6\" r=\"2.2\"/><circle cx=\"18\" cy=\"6\" r=\"2.2\"/><circle cx=\"12\" cy=\"18\" r=\"2.2\"/><path d=\"M8 7.2 10.8 16M16 7.2 13.2 16M8.2 6h7.6\"/>", "groups": "<rect x=\"4\" y=\"4\" width=\"6.5\" height=\"6.5\" rx=\"1.5\"/><rect x=\"13.5\" y=\"4\" width=\"6.5\" height=\"6.5\" rx=\"1.5\"/><rect x=\"4\" y=\"13.5\" width=\"6.5\" height=\"6.5\" rx=\"1.5\"/><rect x=\"13.5\" y=\"13.5\" width=\"6.5\" height=\"6.5\" rx=\"1.5\"/>", "formulas": "<path d=\"M17 4H7l6 8-6 8h10\"/>", "dropdowns": "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2.5\"/><path d=\"M8 9h8M8 12.5h8M8 16h5\"/>", "params": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"14\" rx=\"2\"/><path d=\"M3.5 10h17M9.5 10v9\"/>"};
-const VIEWS=[['home','Overview'],['map','Mind map'],['bp','Business processes'],['groups','Linked groups'],['formulas','Formulas'],['dropdowns','Dropdowns & legends'],['params','Parameters'],['valid','Validation']];
+const VIEWS=[['home','Overview'],['map','Mind map'],['bp','Business processes'],['groups','Linked groups'],['formulas','Formulas'],['dropdowns','Dropdowns & legends'],['params','Parameters']];
 const MODES=[[1,'C','Collect','mC'],[2,'U','Update','mU'],[4,'K','Calculate','mK'],[8,'H','Check','mH']];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=i=>document.getElementById(i);
@@ -283,6 +285,7 @@ function nav(){
   document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{location.hash=b.dataset.v});
 }
 function show(){
+  if(location.hash==='#valid'){history.replaceState(null,'','#bp');try{BV.view='valid';if(B)drawBP()}catch(e){}}
   const v=location.hash.slice(1)||'home',ok=VIEWS.some(x=>x[0]===v)?v:'home';
   document.querySelectorAll('[data-view]').forEach(s=>s.hidden=s.id!=='v-'+ok);
   document.querySelectorAll('#nav [data-v]').forEach(b=>b.setAttribute('aria-current',b.dataset.v===ok));
@@ -370,7 +373,7 @@ function treeClick(id){if(id==='root')return;if(byKey[id]){open(id);return}
 /* ---------- business processes ---------- */
 function bp(){
   const used=Object.keys(B.uses).filter(c=>byKey['Asset:'+c]),usedA=Object.keys(B.ua||{}).filter(c=>byKey['AIP:'+c]),np=Object.keys(procUse).length;
-  $('bpintro').textContent=`The ${B.procs.length} business processes (grouped in ${B.fx.length} teams) use information from the ACA model. ${used.length+usedA.length} ACA parameters are linked to ${np} of these processes. Use the network map to see each process and its arrows to the model, or the team to stage view to follow the lines from teams to stages and mind map groups.`;
+  $('bpintro').textContent=`The ${B.procs.length} business processes (grouped in ${B.fx.length} teams) use information from the ACA model. ${used.length+usedA.length} ACA parameters are linked to ${np} of these processes. Use the network map to see each process and its arrows to the model, the team to stage view to follow the lines from teams to stages and mind map groups, or Validation to check the processes against the model.`;
   $('blist').innerHTML=B.procs.map(p=>`<option value="${esc(p[0]+' '+p[1])}">`).join('');
   drawBP();
 }
@@ -463,8 +466,9 @@ function drawFlow(){
   $('bphint').textContent=BV.f===null?'Each line joins a team to a stage of the ACA model. Thicker lines mean more parameters used. Click a team to see its processes, or a stage to highlight it.':BV.n===null?'Each line joins a process to a stage it uses. Click a process to see the exact groups and parameters.':'The lines show the groups of the mind map this process uses. Click a group or a parameter below to open it.';
   }
 function drawBP(){
-  const fl=BV.view==='flow';$('vnet').hidden=fl;$('vflow').hidden=!fl;
-  document.querySelectorAll('[data-bpview]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.bpview===(fl?'flow':'net')));
+  const vw=BV.view||'net',fl=vw==='flow',va=vw==='valid';$('vnet').hidden=vw!=='net';$('vflow').hidden=!fl;$('vval').hidden=!va;['bpctl','bpd','bpxm'].forEach(id=>$(id).hidden=va);
+  document.querySelectorAll('[data-bpview]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.bpview===vw));
+  if(va)return;
   if(fl){drawFlow();$('bpcr').innerHTML=`<button data-bpback="all">All teams</button>`+(BV.f!==null?`<span>›</span><button data-bpback="team">${esc(B.fx[BV.f])}</button>`:'')+(BV.n!==null?`<span>›</span><b>BP ${esc(pname(BV.n)[0])}</b>`:'');
     $('bphint').textContent=BV.f===null?'Each line joins a team to a stage of the ACA model. Thicker lines mean more parameters used. Click a team to see its processes, or a stage to highlight it.':BV.n===null?'Each line joins a process to a stage it uses. Click a process to see the exact groups and parameters.':'The lines show the groups of the mind map this process uses.';bpDetail()}
   else drawNet();
@@ -556,7 +560,7 @@ document.addEventListener('click',e=>{
   const o=e.target.closest('[data-open]');if(o){open(o.dataset.open);return}
   const pr=e.target.closest('[data-proc]');if(pr){openProc(+pr.dataset.proc);return}
   const bt=e.target.closest('[data-bpteam]');if(bt){const f=+bt.dataset.bpteam;BV.f=BV.f===f&&BV.n===null?null:f;BV.n=null;BV.s=null;drawBP();return}
-  const bs=e.target.closest('[data-bpsel]');if(bs){if(bs.dataset.go)location.hash='bp';bpSel(+bs.dataset.bpsel);return}
+  const bs=e.target.closest('[data-bpsel]');if(bs){if(bs.dataset.go){location.hash='bp';if(BV.view==='valid')BV.view='net'}bpSel(+bs.dataset.bpsel);return}
   const bst=e.target.closest('[data-bpstage]');if(bst){const s=+bst.dataset.bpstage;BV.s=BV.s===s?null:s;BV.n=null;BV.f=null;drawBP();return}
   const bg=e.target.closest('[data-bpgrp]');if(bg){const[s,g]=bg.dataset.bpgrp.split(/\|(.+)/);document.querySelector(`#bpd .srow:nth-child(${[...new Set((procUse[BV.n]||[]).map(([k])=>byKey[k].st))].sort((a,b)=>a-b).indexOf(+s)+1})`)?.scrollIntoView({behavior:'smooth',block:'center'});return}
   const vt=e.target.closest('[data-bpview]');if(vt){BV.view=vt.dataset.bpview;BV.n=null;BV.s=null;drawBP();return}
