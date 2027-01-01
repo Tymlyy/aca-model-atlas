@@ -657,7 +657,7 @@ function fromStudio(st,d,snap){
   const linked=new Set();st.procs.forEach(q=>(q.L||[]).forEach(l=>linked.add(l[0])));
   const mapped=new Set([...Object.keys(rev),...Object.keys(ra)].map(Number));
   return {fx:st.fx.map(f=>String(f).replace(' — ',', ')),procs,uses,ua,iso,isoc:st.isoc&&st.isoc.length?st.isoc:snap.isoc,snapAt:snap.snapAt,
-    live:{at:st.at,model:st.model,added:[...ln].filter(n=>!sn.has(n)),removed:[...sn].filter(n=>!ln.has(n)),unmatched:mine.filter(([c])=>M[c]===undefined).map(x=>x[0]),studioOnly:[...linked].filter(i=>!mapped.has(i)).length}};
+    live:{at:st.at,model:st.model,added:[...ln].filter(n=>!sn.has(n)),removed:[...sn].filter(n=>!ln.has(n)),unmatched:mine.filter(([c])=>M[c]===undefined&&!uses[c]).map(x=>x[0]),studioOnly:[...linked].filter(i=>!mapped.has(i)).length}};
 }
 async function withStudio(d,b){
   try{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),9000);const r=await fetch('studio.json',{cache:'no-store',signal:ctl.signal});clearTimeout(t);if(!r.ok)return b;const st=await r.json();if(!st||!st.procs||!st.params)return b;const x=fromStudio(st,d,b);x.snap=b;return x}catch(e){return b}
